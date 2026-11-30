@@ -14,20 +14,25 @@ Companion documents:
   Micro Planter authorship direction and two 2026-07-12 imports.
 
 Goal:
-Prove whether the old Phase Manifest Protocol (PMP), as built in this
-repository, can be tested end-to-end against the frozen interface Janet now
-satisfies, and recommend one of three implementation routes with evidence:
-revive the old executor, reuse its protocol with a thin adapter, or carry the
+Answer the first question with an operator trace, then compare the old Phase
+Manifest Protocol (PMP), as built in this repository, against that observed
+reality and recommend one of three routes with evidence: revive the old
+executor, reuse its protocol behind the existing entry point, or carry the
 useful ideas into a new implementation. Janet's world authority and frame
 clock stay behind their existing boundary.
 
 Motivation:
 "planter" names several different systems. This repository is the PMP
 executor (2025); Janet's `micro_planter` is the modern executor that absorbed
-the coordination-plane ideas. The catalog records the lineage but does not yet
-show whether PMP requests and receipts can be matched to Janet's frozen bridge
-surface. A short, low-risk probe can establish that relationship before any
-merge, image, or tag.
+the coordination-plane ideas. The earlier draft mapped PMP launch/apply/cancel
+onto bridge primitives (`BindToMandate` + `ClockStep`, `SnapshotRestore`,
+`ClockPause`) - useful analogies but the wrong layer: pausing a clock does
+not cancel a workload, and restoring a snapshot does not apply a deployment.
+The first question is operational, not wire-level: what does a coordinator
+need to know to launch, observe, and collect one Janet workload through the
+existing Lotor or Job entry point? Use the Ruoff run to answer that, then
+re-read PMP's manifest, dependency, and retry ideas with an actual operator
+trace in hand.
 
 Constraints:
 - Janet's world authority (`src/janet/world_servicing.py`,
@@ -70,117 +75,151 @@ Already Done:
 - The two 2026-07-12 imports verified: Janet `c01fd11` "coordinator import"
   09:16:38 and old/planter `706981f` "Initial Import" 17:59:12; authorship
   direction remains unresolved and is preserved in the catalog.
+- Review branch `review/archaeology-catalog` pushed to GitHub; commit
+  `2b1959cf64b26fb8769620cb1beb7a5c9e83fde6` carries the catalog import and
+  this plan.
+
+Known operator entry points on the current system (Lotor side):
+
+- World registered in `worlds.toml` (checked in) or the live
+  `/root/lotor/worlds.toml`; each world binds a `surface_factory`,
+  `setup_factory`, `service_factory`, and `service_world_id`.
+- `BakeSpec` (lotor/src/world_servicing.py) bounds one servicing operation:
+  `bake_id`, `target_frame`, `deadline_s`, `state_path`, `store_path`,
+  `max_store_bytes`, `min_free_bytes`, `max_rss_kb`,
+  `min_host_available_bytes`, `max_consecutive_failures`,
+  `sample_interval_s`.
+- Observation is read-only today: `lotor_bake_status` (operator MCP tool)
+  returns lifecycle `pending | running | completed | stopped | failed |
+  suspended`, current/start/target frame, failure reason, resource samples.
+- Collection is manual and external: the W2 work preserved checkpoint DBs,
+  `MANIFEST.txt`, `SHA256SUMS`, and `storage-analysis.json` under
+  `/home/srussell/terraka-bake-archaeology/`.
+- No operator tool exists yet to commission, pause, stop, or recover a bake;
+  the capability is marked `M` (missing) in the Lotor MCP authority matrix.
 
 ---
 
 ## Proposed Approach
 
-Test the relationship between two interfaces via a thin edge probe, then
-recommend one route. Phase I builds the probe as a wire translator that turns
-PMP-shaped requests into the Janet bridge `ClientMessage` /
-`ServerMessage` pairs at pin `d507bac`, without touching Janet internals.
-Phase II runs the disposable Terraka distribution witness on Ruoff with a
-coordinator launch/observe/collect sequence. Phase III compares Silver and
-Wootz using the current runner plus recorded metrics and hashes, with Mini
-as the constrained-host evidence. Phase IV closes the loop by recommending
-one of the three routes with the evidence gathered.
+Do the operator trace first, then re-read PMP against it.
+
+- Phase I launches one disposable Janet workload through the existing entry
+  point and records exactly what the coordinator must know to launch, observe,
+  and collect it. This is the evidence-gathering run (Ruoff), with the
+  request/receipt pairs it actually exercises.
+- Phase II re-reads PMP's manifest, dependency, and retry ideas against the
+  Phase I trace, naming which ideas are already served by the Lotor/Janet
+  surface and which are genuinely new.
+- Phase III compares Silver and Wootz using the current runner plus recorded
+  metrics and hashes, with Mini as the constrained-host evidence.
+- Phase IV closes the loop by recommending one of the three routes with the
+  evidence gathered.
+
+The PMP->bridge mapping (`BindToMandate`, `SnapshotRestore`, `ClockPause`)
+is deliberately not built first: the trace decides whether the useful layer
+is the operator surface (Lotor bake / Job entry point) rather than
+brick-layer bridge messages.
 
 ---
 
 ## Phases
 
-### I - Conformance probe: PMP emulation over the frozen Janet bridge
+### I - Operator trace: what must a coordinator know to launch, observe, and collect one Janet workload
 
 Status: Unstarted
 
 Problem
-Whether PMP launch / retry / status / cancel / result paths have direct
-counterparts in the Janet bridge surface, and whether a thin adapter can
-carry them without changing Janet.
+Planter-level coordination is only meaningful if one Janet workload can be
+launched, observed, and collected through the existing Lotor or Job entry
+point. That question must be answered with real runs before PMP ideas are
+mapped onto the system.
 
 Approach
-Implement a small client-side translator (stdio or lone `ws` client, not a
-server) that:
-- reads a PMP manifest (`Post /plan` shape);
-- maps each phase to `BindToMandate` + `SnapshotPut` + `ClockStep` /
-  `StepAt` calls on the bridge;
-- maps status requests to `ClockStatus` / `FrameState` / `FrameServices` /
-  `DustStatus`;
-- maps cancel to `ClockPause` / `ClockResume`;
-- maps result to `SnapshotGetHead` / `SnapshotGetObject` receipts.
+Run the disposable Terraka bake as the trace. Record, per the coordinator
+contract:
+- Launch: the exact inputs (world registration entry, `BakeSpec` fields,
+  pinned revisions for Janet/Fabrics/Lotor, and the host where the bake
+  attaches).
+- Observe: the tool calls and receipts that report lifecycle, current frame,
+  failure and resource samples (`lotor_bake_status` and the durable 60 s
+  sample file today).
+- Collect: which artifacts are terminal (checkpoint DB, `MANIFEST.txt`,
+  `SHA256SUMS`, `storage-analysis.json`), where they land, and how a
+  coordinator names them by revision.
+
+Do this on Ruoff (the host with a Forgejo runner and `/tank` free capacity).
+Use a bounded frame slice (e.g. 1,008 frames, the measured representative)
+with the established budget ceilings. No new tool, store, or clock.
 
 Deliverables
-- `tools/pmp_probe.py` (or inline script) with a pinned manifest fixture.
-- A request/receipt trace table matching PMP fields to `ClientMessage` /
-  `ServerMessage`.
+- A dated operator trace under `docs/archaeology/witness/` recording the
+  launch inputs, observation receipts, and collected artifact hashes.
+- A checklist of the questions a coordinator must answer for each of
+  launch / observe / collect.
 
 Tests
-- Run against the loopback host bridge (`LOOPBACK-HOST.md`,
-  `bin/main.rs`) at `d507bac`.
-- Assert each PMP request yields the corresponding frozen `ServerMessage`.
-- Known-good callers to lean on: `crates/micro_planter/test_bindings.py`
-  (PyO3 `PyFrameManager.step`), `tests/test_planter_roundtrip.py`,
-  `tests/test_coordination_bridge.py`, `tests/test_bridge_ask.py`.
+- The bake completes, suspends, or terminates with a recorded reason.
+- Every coordinate the trace lists is backed by either an existing entry
+  point or an explicit record of the missing piece (none may be invented).
+- Optionally repeat the same trace on Mini for constrained-host evidence.
 
 Done When
-- [ ] All mapped request/receipt pairs return green over the bridge at
-      `d507bac`.
-- [ ] No Janet source changed; world authority and frame clock untouched.
-- [ ] Evidence recorded in `docs/archaeology/compat-evidence/`.
+- [ ] One disposable Terraka run launched, observed, and collected on Ruoff
+      via the existing entry point.
+- [ ] Trace records inputs, host load, resource limits, exit-or-suspension
+      status, and artifact hashes.
+- [ ] The launch/observe/collect contract lists only existing seams plus
+      explicit gaps.
 
 #### I.a
 
-Risks: PMP `retry.max_attempts` has no 1:1 bridge message; Janet achieves
-idempotency via op receipts and kind-servicer replay. The probe must
-document where retry is a client-side policy over `SnapshotRestore`, not a
-server message.
+Risks: the current surface has no commission/pause/stop/recover tool (the
+capability matrix marks it `M`). The trace must not invent one; it records
+where the coordinator's controls stop and what an operator does today
+(e.g. statement-level world registration / container recreate in the mini
+runbook).
 
 #### I.b
 
-Risks: PMP `Post /apply` is unimplemented in the old executor
-(`routes/apply.rs` returns a placeholder). The probe emulates the intended
-Apply semantics (commit staged plan) via `SnapshotRestore` and does not
-claim the old server path is functional.
+Risks: collection is manual and external (W2 archaeology preserved
+checkpoints by hand). The trace records the collection path as-is and names
+what a coordinator would need to automate it later - but no automation is
+built in Phase I.
 
 ---
 
-### II - Distribution witness: one disposable Terraka run on Ruoff
+### II - PMP ideas against the operator trace
 
 Status: Unstarted
 
 Problem
-Demonstrate that a coordinator can launch a pinned workload, observe it
-through the existing surface, and collect its terminal artifacts, without new
-infrastructure.
+Decide which PMP manifest, dependency, and retry ideas are already served by
+the Lotor/Janet surface and which are genuinely new, once the Phase I trace
+exists.
 
 Approach
-Use a single disposable Terraka bake as the witness. Pins: Janet
-`d507bac56e866165db2936e6415e8cfdb22b97ee`, Fabrics `2aaece5` (Terraka F.5.b),
-Lotor current local head; workload = `terraka.hosted_household` with a
-bounded target frame slice and the established budget ceilings
-(store <= target, min-free 2 GiB, RSS <= 250 MB, host MemAvailable >= 96 MiB).
-
-Coordinator sequence on Ruoff (host with a Forgejo runner and `/tank`
-capacity):
-1. Launch: register the world with Janet at pinned revisions, start the bake
-   via Lotor `BakeSpec`; no new tool.
-2. Observe: `lotor_bake_status` lifecycle (`pending` -> `running` ->
-   `completed | suspended | stopped | failed`) plus durable 60 s samples.
-3. Collect: checkpoint DB, `MANIFEST.txt`, `SHA256SUMS`, `storage-analysis.json`
-   under a dated path with the exact input pins; record inputs, host load,
-   resource limits, exit-or-suspension status, and artifact hashes.
+Compare PMP concepts (`Post /plan` manifest array, `wait_for` dependencies,
+`retry.max_attempts`, `on_failure`/`on_success` handlers, session subjects,
+`Get /state` / `Get /diff` / `Get /logs`) against the Phase I launch /
+observe / collect trace. Classify each as served, partially served (with the
+gap marked), or new. The bridge primitives (`ClockStep`, `SnapshotRestore`,
+`ClockPause`) are treated as implementation details of the Janet surface,
+not as launch/apply/cancel semantics on their own.
 
 Deliverables
-- A dated witness receipt under `docs/archaeology/witness/` in the catalog.
+- A PMP-vs-trace table in the catalog (`docs/archaeology/`), one row per idea.
+- Conformance note per claimed match: the conformance test or known-good
+  caller that would prove it (e.g. `test_bindings.py`,
+  `test_planter_roundtrip.py`, or an existing Lotor/Janet integration test).
 
 Tests
-- The bake either completes, suspends, or terminates with a recorded reason.
-- Artifacts and hashes are preserved; no Janet source changed.
+- Every "served" row cites the Phase I receipt or an existing passing caller.
+- Every "new" row is justified by a gap in the Phase I trace.
 
 Done When
-- [ ] One disposable Terraka run launched, observed, and collected on Ruoff.
-- [ ] All witness fields (inputs, host load, limits, status, hashes) recorded.
-- [ ] Mini constrained-host evidence optionally recorded for comparison.
+- [ ] PMP manifest / dependency / retry ideas triaged against the trace.
+- [ ] Each claimed match names its conformance test or known-good caller.
 
 ---
 
@@ -230,11 +269,12 @@ Evaluate:
 1. Revive the old executor: rejected on current evidence - `driver::execute`
    runs a stub (`python3 -c "print('Executing phase')"`), `Post /apply` is
    unimplemented, and running it duplicates Janet's world authority.
-2. Reuse its protocol with a thin adapter: expected to pass Phase I; the
-   bridge pairs cover status/cancel/result, and launch maps to
-   `BindToMandate` + `ClockStep`/`StepAt`.
-3. Carry the useful ideas into a new implementation: fallback if Phase I
-   exposes a gap the adapter cannot bridge.
+2. Reuse its protocol behind the existing entry point: recomputed from the
+   Phase I trace, not from bridge-message analogies; the trace decides
+   whether PMP requests can be a thin layer over Lotor's bake/Job surface.
+3. Carry the useful ideas into a new implementation: fallback if the trace
+   exposes no existing seam for launch/observe/collect and the gap is worth
+   closing.
 
 Deliverables
 - Decision recorded in the Decision Log below with the Phase I-III evidence.
@@ -244,16 +284,20 @@ Tests
 
 Done When
 - [ ] One route recommended; reasons cite Phase I-III evidence.
-- [ ] Janet boundary preserved in the chosen route.
+- [ ] The chosen route keeps Janet's world authority and frame clock behind
+      the existing boundary.
 
 ---
 
 ## Alternatives Considered
 
-- Keeping the plan only as prose without an executable probe. Rejected: the
-  request/receipt matching would remain untested.
+- Building a bridge-message conformance probe first (the earlier draft's thin
+  adapter). Rejected: it mapped launch/apply/cancel onto brick-layer
+  primitives (`BindToMandate` + `ClockStep`, `SnapshotRestore`, `ClockPause`),
+  which are implementation details, not workload semantics. The operator
+  trace must come first.
 - Building a full PMP server shim in front of Janet. Rejected: heavier than
-  the thin-adapter probe and invites a second authority.
+  a thin layer over the existing entry point and invites a second authority.
 - Folding the witness into the existing overnight bake. Rejected: the
   2,880-frame bake requires explicit authorization; a bounded disposable run
   is the review-safe witness.
@@ -263,6 +307,8 @@ Done When
 ## Decision Log
 
 | Date | Decision | Reason |
+| --- | --- | --- |
+| 2026-11-30 | Phase I is an operator trace (launch/observe/collect through the existing Lotor or Job entry point) on Ruoff, not a bridge-message conformance probe | Pausing the clock does not cancel a workload and restoring a snapshot does not apply a deployment; the useful layer is the operator surface. Answer the operational question first, then re-read PMP ideas against the trace. |
 
 ---
 
@@ -287,8 +333,8 @@ Done When
 
 ### Build Alignment
 
-- Probe may import only artifacts built from janet at `d507bac`; no new
-  cross-repo dependency.
+- The trace and any later implementation may import only artifacts built from
+  janet at `d507bac`; no new cross-repo dependency.
 
 ### Versioning
 
@@ -311,8 +357,8 @@ Done When
 
 | === | Phase | Effort | Notes |
 | --- | --- | --- | --- |
-| [ ] | I | low | Conformance probe |
-| [ ] | II | medium | Disposable Terraka witness on Ruoff |
+| [ ] | I | medium | Operator trace: launch/observe/collect via Lotor/Job entry |
+| [ ] | II | low | PMP ideas against the trace |
 | [ ] | III | low | Silver vs Wootz comparison |
 | [ ] | IV | low | Route recommendation |
 
@@ -322,6 +368,10 @@ Done When
 
 - Old executor route is blocked by stub driver and unimplemented apply.
 - Lotor bake commission/pause/stop/recover capability is `M` (missing);
-  the witness uses the existing `lotor_bake_status` only, which is read-only.
-- Director clock seek (`Clock*`/`Epoch*`) semantics exist but the probe must
-  confirm `StepAt` availability on the loopback host.
+  launch control today is statement-level world registration / container
+  recreate, and observation is read-only `lotor_bake_status`.
+- Collection is manual and external (W2 archaeology by hand); no automation
+  exists yet.
+- The bridge primitives (`ClockStep`, `SnapshotRestore`, `ClockPause`) are
+  implementation details of the Janet surface, not workload launch/apply/
+  cancel semantics; the trace must not mistake them for those roles.
