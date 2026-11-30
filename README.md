@@ -145,6 +145,17 @@ All endpoints will now be available under `/api/v1/*`, e.g. `POST /api/v1/plan`,
 - Source: [github.com/queuetue/planter](https://github.com/queuetue/planter)
 - Docker Hub: [docker.com/r/queuetue/planter](https://hub.docker.com/r/queuetue/planter)
 
+## Related: Historic Visions Catalog
+
+The "planter" name has been reused several times for different systems.
+[`docs/archaeology/ARCHAEOLOGY-INDEX.md`](docs/archaeology/ARCHAEOLOGY-INDEX.md)
+catalogs the bundle-packager, big-planter monolith, and coordination-plane
+lineages, how they flowed into Janet's `micro_planter`, and the unresolved
+Big Planter -> Micro Planter authorship question.
+[`plans/PLAN-pmp-janet-conformance-and-witness.md`](plans/PLAN-pmp-janet-conformance-and-witness.md)
+tests how this Phase Manifest Protocol relates to the frozen interface Janet
+now satisfies.
+
 ---
 
 ## Intended Workflow
