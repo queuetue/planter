@@ -3,8 +3,33 @@
 **Use plain ascii in this document only.**
 
 Status:
-- Draft for review on branch `review/archaeology-catalog`.
+- Deferred on branch `review/archaeology-catalog` as of 2026-11-30.
 - Catalog and interface pins preserved in `docs/archaeology/`.
+
+## Closeout and return to Janet/Lotor
+
+The catalog import (`2b1959c`) and operator-trace revision (`f975579`)
+preserve the investigation. The four phases below describe work we could
+resume if an actual coordination need arises. They are deferred. The review
+branch is the archival reference. Reserve a Planter `silver` tag for a
+demonstrated Planter runtime baseline.
+
+The next Terraka bake belongs to the existing Janet/Lotor effort. Preserve and
+verify the terminal 634-frame Silver specimen before changing its host or
+reusing its paths. For the next bake, use the existing runner, disposable state
+and store paths, and the established resource guards. Capture the exact launch
+command or configuration, revision and image pins, seed and frame bounds, host
+load and limits, observed lifecycle and terminal reason, and the checkpoint and
+artifact manifest with hashes. Lotor's read-only status supplies operator
+observations. Janet owns world servicing and the frame clock. Use Mini for
+constrained-host evidence and Ruoff for a controlled comparison when needed.
+
+Keep the operator trace with the Janet/Lotor experiment evidence. It can later
+inform Planter's workload declaration, dependency and retry policy, status and
+artifact handoff. Reopen the Planter plan when a concrete recurring
+coordination problem warrants that work. A successful bake through the current
+runner is evidence for that runner. PMP conformance would require its own
+witness. The Silver/Wootz comparison has its own schedule.
 
 Companion documents:
 - `docs/archaeology/ARCHAEOLOGY-INDEX.md` - the historic visions catalog.
@@ -127,7 +152,7 @@ brick-layer bridge messages.
 
 ### I - Operator trace: what must a coordinator know to launch, observe, and collect one Janet workload
 
-Status: Unstarted
+Status: Deferred
 
 Problem
 Planter-level coordination is only meaningful if one Janet workload can be
@@ -191,7 +216,7 @@ built in Phase I.
 
 ### II - PMP ideas against the operator trace
 
-Status: Unstarted
+Status: Deferred
 
 Problem
 Decide which PMP manifest, dependency, and retry ideas are already served by
@@ -225,7 +250,7 @@ Done When
 
 ### III - Silver vs Wootz comparison (current runner)
 
-Status: Unstarted
+Status: Deferred
 
 Problem
 Compare the pinned Silver specimen capture and the Wootz work without a
@@ -252,14 +277,14 @@ Tests
 - Both Silver and Wootz proceed independently of this plan.
 
 Done When
-- [ ] Silver specimen capture and Wootz trees remain untouched and unpushed.
+- [ ] The comparison uses pinned inputs and preserves the original specimens.
 - [ ] Comparison metrics and hashes recorded with exact pins.
 
 ---
 
 ### IV - Route recommendation
 
-Status: Unstarted
+Status: Deferred
 
 Problem
 Choose one of the three routes with evidence gathered in Phases I-III.
@@ -308,6 +333,7 @@ Done When
 
 | Date | Decision | Reason |
 | --- | --- | --- |
+| 2026-11-30 | Defer Planter revival and keep the next bake on Janet/Lotor | The current runner can supply the operator trace. Revisit Planter when a recurring coordination need is concrete. |
 | 2026-11-30 | Phase I is an operator trace (launch/observe/collect through the existing Lotor or Job entry point) on Ruoff, not a bridge-message conformance probe | Pausing the clock does not cancel a workload and restoring a snapshot does not apply a deployment; the useful layer is the operator surface. Answer the operational question first, then re-read PMP ideas against the trace. |
 
 ---
@@ -357,10 +383,10 @@ Done When
 
 | === | Phase | Effort | Notes |
 | --- | --- | --- | --- |
-| [ ] | I | medium | Operator trace: launch/observe/collect via Lotor/Job entry |
-| [ ] | II | low | PMP ideas against the trace |
-| [ ] | III | low | Silver vs Wootz comparison |
-| [ ] | IV | low | Route recommendation |
+| [+] | I | medium | Operator trace: launch/observe/collect via Lotor/Job entry |
+| [+] | II | low | PMP ideas against the trace |
+| [+] | III | low | Silver vs Wootz comparison |
+| [+] | IV | low | Route recommendation |
 
 ---
 
