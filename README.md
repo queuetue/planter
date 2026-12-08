@@ -1,4 +1,36 @@
-# Planter
+# Planter - Historic Visions Catalog
+
+This workspace holds the consolidated catalog of the previous "Planter" visions
+and their reorganizations. `micro_planter` (the current coordination plane, now
+living in `~/src/janet/crates/micro_planter`) was extracted from these lineages;
+this catalog records what each vision was, where it lived, what it contributed,
+and how the projects flowed into one another.
+
+The name "planter" has been reused at least three times for very different
+systems:
+
+1. **Bundle packager** (`~/src/planter` conceptually, Mar-Apr 2026) -
+   deterministic content packaging for Janet. Survives as `plant_bundle`.
+2. **The big-planter monolith** (Jun-Jul 2026) - Plantangenet simulation engine
+   rebuilt crate-by-crate. The "monolith being rebuilt as the distributed
+   system."
+3. **Planter coordination plane** (`micro_planter`, Jul 2026 -> now) - the
+   distributed clock/frames/dust/storage/bridge coordinator. Currently inside
+   `~/src/janet`; this empty workspace is its aspirational standing home.
+
+The full catalog, concept-migration matrix, and open questions live in
+[`docs/archaeology/ARCHAEOLOGY-INDEX.md`](docs/archaeology/ARCHAEOLOGY-INDEX.md).
+The forward plan -
+[`plans/PLAN-pmp-janet-conformance-and-witness.md`](plans/PLAN-pmp-janet-conformance-and-witness.md)
+- tests how this Phase Manifest Protocol relates to the frozen interface Janet
+now satisfies.
+
+The remainder of this README documents the upstream Planter execution engine
+(the Phase Manifest Protocol implementation) kept at the repo root.
+
+---
+
+## Planter execution engine
 
 **Planter** is a stateless, inspectable execution engine for **interpreted declarative plans** based on the [Phase Manifest Protocol](./PROTOCOL.md).
 
@@ -144,17 +176,6 @@ All endpoints will now be available under `/api/v1/*`, e.g. `POST /api/v1/plan`,
 ## Repository
 - Source: [github.com/queuetue/planter](https://github.com/queuetue/planter)
 - Docker Hub: [docker.com/r/queuetue/planter](https://hub.docker.com/r/queuetue/planter)
-
-## Related: Historic Visions Catalog
-
-The "planter" name has been reused several times for different systems.
-[`docs/archaeology/ARCHAEOLOGY-INDEX.md`](docs/archaeology/ARCHAEOLOGY-INDEX.md)
-catalogs the bundle-packager, big-planter monolith, and coordination-plane
-lineages, how they flowed into Janet's `micro_planter`, and the unresolved
-Big Planter -> Micro Planter authorship question.
-[`plans/PLAN-pmp-janet-conformance-and-witness.md`](plans/PLAN-pmp-janet-conformance-and-witness.md)
-tests how this Phase Manifest Protocol relates to the frozen interface Janet
-now satisfies.
 
 ---
 
